@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>動物スイカゲーム</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', 'Helvetica', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #4a5568;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .score {
+            font-size: 1.5em;
+            color: #2d3748;
+            font-weight: bold;
+        }
+
+        .next-animal {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2em;
+            color: #4a5568;
+        }
+
+        .next-animal-preview {
+            font-size: 2em;
+            filter: drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.3));
+        }
+
+        canvas {
+            border: 3px solid #4a5568;
+            border-radius: 15px;
+            background: linear-gradient(to bottom, #87ceeb 0%, #f0f8ff 100%);
+            cursor: crosshair;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .evolution-chain {
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(99, 126, 234, 0.1);
+            border-radius: 10px;
+        }
+
+        .evolution-chain h3 {
+            color: #4a5568;
+            margin-bottom: 10px;
+        }
+
+        .evolution-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+            margin: 5px 0;
+            flex-wrap: wrap;
+        }
+
+        .evolution-item {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            padding: 3px 8px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 15px;
+            font-size: 0.9em;
+        }
+
+        .reset-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin: 20px 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .reset-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .reset-btn:active {
+            transform: translateY(0);
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(231, 76, 60, 0.95);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            font-size: 1.5em;
+            font-weight: bold;
+            animation: pulse 1s infinite;
+            z-index: 10;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.05); }
+        }
+
+        .instructions {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(74, 85, 104, 0.1);
+            border-radius: 10px;
+            color: #4a5568;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+
+        .canvas-container {
+            position: relative;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🐾 動物スイカゲーム 🐾</h1>
+        
+        <div class="game-info">
+            <div class="score">スコア: <span id="score">0</span></div>
+            <div class="next-animal">
+                次の動物: <span class="next-animal-preview" id="nextAnimal">🐭</span>
+            </div>
+        </div>
+
+        <div class="canvas-container">
+            <canvas id="gameCanvas" width="400" height="600"></canvas>
+            <div id="gameOver" class="game-over" style="display: none;">
+                ゲームオーバー！<br>
+                <small>リセットして再挑戦しよう</small>
+            </div>
+        </div>
+
+        <button class="reset-btn" onclick="resetGame()">🔄 リセット</button>
+
+        <div class="evolution-chain">
+            <h3>🌟 進化チェーン</h3>
+            <div class="evolution-row">
+                <div class="evolution-item">🐭 1pt</div>
+                <div class="evolution-item">🐹 2pt</div>
+                <div class="evolution-item">🐱 5pt</div>
+                <div class="evolution-item">🐶 10pt</div>
+                <div class="evolution-item">🐺 20pt</div>
+            </div>
+            <div class="evolution-row">
+                <div class="evolution-item">🦊 50pt</div>
+                <div class="evolution-item">🐻 100pt</div>
+                <div class="evolution-item">🦁 200pt</div>
+                <div class="evolution-item">🐘 500pt</div>
+                <div class="evolution-item">🦕 1000pt</div>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <strong>🎮 操作方法:</strong><br>
+            マウスを左右に動かして位置を決めて、クリックで動物を落とそう！<br>
+            同じ動物同士が触れ合うと進化するよ。赤いラインを超えないように注意！
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const nextAnimalElement = document.getElementById('nextAnimal');
+        const gameOverElement = document.getElementById('gameOver');
+
+        // ゲーム設定
+        const GRAVITY = 0.4;
+        const BOUNCE = 0.4;
+        const FRICTION = 0.95;
+        const DROP_LINE = 80;
+        const DANGER_LINE = 100;
+        const DROP_COOLDOWN = 500;
+
+        // 動物データ
+        const ANIMALS = [
+            { emoji: '🐭', radius: 18, points: 1 },    // ネズミ
+            { emoji: '🐹', radius: 24, points: 2 },    // ハムスター
+            { emoji: '🐱', radius: 30, points: 5 },    // 猫
+            { emoji: '🐶', radius: 36, points: 10 },   // 犬
+            { emoji: '🐺', radius: 42, points: 20 },   // オオカミ
+            { emoji: '🦊', radius: 48, points: 50 },   // キツネ
+            { emoji: '🐻', radius: 54, points: 100 },  // クマ
+            { emoji: '🦁', radius: 60, points: 200 },  // ライオン
+            { emoji: '🐘', radius: 66, points: 500 },  // 象
+            { emoji: '🦕', radius: 72, points: 1000 }  // 恐竜
+        ];
+
+        // ゲーム状態
+        let animals = [];
+        let score = 0;
+        let nextType = 0;
+        let mouseX = canvas.width / 2;
+        let gameOver = false;
+        let lastDropTime = 0;
+
+        class Animal {
+            constructor(x, y, type) {
+                this.x = x;
+                this.y = y;
+                this.type = type;
+                this.vx = 0;
+                this.vy = 0;
+                this.radius = ANIMALS[type].radius;
+                this.emoji = ANIMALS[type].emoji;
+                this.isSettled = false;
+                this.settleTimer = 0;
+            }
+
+            update() {
+                // 重力適用
+                this.vy += GRAVITY;
+                
+                // 位置更新
+                this.x += this.vx;
+                this.y += this.vy;
+                
+                // 壁との衝突
+                if (this.x - this.radius < 0) {
+                    this.x = this.radius;
+                    this.vx *= -BOUNCE;
+                } else if (this.x + this.radius > canvas.width) {
+                    this.x = canvas.width - this.radius;
+                    this.vx *= -BOUNCE;
+                }
+                
+                // 床との衝突
+                if (this.y + this.radius > canvas.height) {
+                    this.y = canvas.height - this.radius;
+                    this.vy *= -BOUNCE;
+                    this.vx *= FRICTION;
+                }
+                
+                // 静止判定
+                if (Math.abs(this.vx) < 1 && Math.abs(this.vy) < 1 && this.y + this.radius >= canvas.height - 5) {
+                    this.settleTimer++;
+                    if (this.settleTimer > 30) {
+                        this.isSettled = true;
+                    }
+                } else {
+                    this.settleTimer = 0;
+                    this.isSettled = false;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                
+                // 影を描画
+                ctx.globalAlpha = 0.3;
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.ellipse(this.x, canvas.height - 5, this.radius * 0.8, this.radius * 0.3, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.globalAlpha = 1;
+                
+                // 絵文字を描画
+                ctx.font = `${this.radius * 1.5}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.emoji, this.x, this.y);
+                
+                ctx.restore();
+            }
+        }
+
+        function generateNextType() {
+            return Math.floor(Math.random() * Math.min(5, ANIMALS.length));
+        }
+
+        function handleCollisions() {
+            for (let i = 0; i < animals.length; i++) {
+                for (let j = i + 1; j < animals.length; j++) {
+                    const animal1 = animals[i];
+                    const animal2 = animals[j];
+                    
+                    const dx = animal2.x - animal1.x;
+                    const dy = animal2.y - animal1.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    const minDistance = animal1.radius + animal2.radius;
+                    
+                    if (distance < minDistance) {
+                        // 同じ種類で合体可能な場合
+                        if (animal1.type === animal2.type && animal1.type < ANIMALS.length - 1) {
+                            // 合体処理
+                            const midX = (animal1.x + animal2.x) / 2;
+                            const midY = (animal1.y + animal2.y) / 2;
+                            
+                            // スコア加算
+                            score += ANIMALS[animal1.type + 1].points;
+                            scoreElement.textContent = score;
+                            
+                            // 新しい動物を作成
+                            const newAnimal = new Animal(midX, midY, animal1.type + 1);
+                            newAnimal.vy = -3; // 少し跳ねる効果
+                            
+                            // 古い動物を削除
+                            animals.splice(j, 1);
+                            animals.splice(i, 1);
+                            animals.push(newAnimal);
+                            
+                            return; // 1フレームに1回の合体のみ
+                        } else {
+                            // 通常の物理衝突
+                            const overlap = minDistance - distance;
+                            const separationX = (dx / distance) * overlap * 0.5;
+                            const separationY = (dy / distance) * overlap * 0.5;
+                            
+                            animal1.x -= separationX;
+                            animal1.y -= separationY;
+                            animal2.x += separationX;
+                            animal2.y += separationY;
+                            
+                            // 速度交換（簡単な弾性衝突）
+                            const vx1 = animal1.vx;
+                            const vy1 = animal1.vy;
+                            animal1.vx = animal2.vx * 0.8;
+                            animal1.vy = animal2.vy * 0.8;
+                            animal2.vx = vx1 * 0.8;
+                            animal2.vy = vy1 * 0.8;
+                        }
+                    }
+                }
+            }
+        }
+
+        function checkGameOver() {
+            for (const animal of animals) {
+                if (animal.isSettled && animal.y - animal.radius < DANGER_LINE) {
+                    gameOver = true;
+                    gameOverElement.style.display = 'block';
+                    return;
+                }
+            }
+        }
+
+        function drawUI() {
+            // デンジャーライン
+            ctx.setLineDash([5, 5]);
+            ctx.strokeStyle = '#e74c3c';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, DANGER_LINE);
+            ctx.lineTo(canvas.width, DANGER_LINE);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // ドロップライン
+            ctx.strokeStyle = '#3498db';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, DROP_LINE);
+            ctx.lineTo(canvas.width, DROP_LINE);
+            ctx.stroke();
+            
+            // 次の動物のプレビュー（半透明）
+            if (!gameOver) {
+                ctx.save();
+                ctx.globalAlpha = 0.5;
+                ctx.font = `${ANIMALS[nextType].radius * 1.5}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(ANIMALS[nextType].emoji, mouseX, DROP_LINE);
+                ctx.restore();
+            }
+        }
+
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            if (!gameOver) {
+                // 動物の更新
+                for (const animal of animals) {
+                    animal.update();
+                }
+                
+                // 衝突処理
+                handleCollisions();
+                
+                // ゲームオーバー判定
+                checkGameOver();
+            }
+            
+            // 描画
+            for (const animal of animals) {
+                animal.draw();
+            }
+            
+            drawUI();
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        function resetGame() {
+            animals = [];
+            score = 0;
+            nextType = generateNextType();
+            gameOver = false;
+            lastDropTime = 0;
+            
+            scoreElement.textContent = score;
+            nextAnimalElement.textContent = ANIMALS[nextType].emoji;
+            gameOverElement.style.display = 'none';
+        }
+
+        // イベントリスナー
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            
+            // 動物の半径を考慮して制限
+            const radius = ANIMALS[nextType].radius;
+            mouseX = Math.max(radius, Math.min(canvas.width - radius, mouseX));
+        });
+
+        canvas.addEventListener('click', (e) => {
+            if (gameOver) return;
+            
+            const now = Date.now();
+            if (now - lastDropTime < DROP_COOLDOWN) return;
+            
+            const newAnimal = new Animal(mouseX, DROP_LINE, nextType);
+            animals.push(newAnimal);
+            
+            nextType = generateNextType();
+            nextAnimalElement.textContent = ANIMALS[nextType].emoji;
+            
+            lastDropTime = now;
+        });
+
+        // ゲーム開始
+        resetGame();
+        gameLoop();
+    </script>
+</body>
+</html>
